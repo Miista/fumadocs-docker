@@ -1,10 +1,13 @@
-ARG FUMADOCS_VERSION=latest
-
 FROM oven/bun:1 AS deps
+# Declared inside the stage: an ARG before FROM is only visible to FROM lines,
+# so it used to be empty here and `bun add fumadocs-core@` installed whatever
+# was newest. CI passes the upstream fumadocs release; "latest" = the lockfile.
+# @fumadocs/local-md has its own version line (0.x), so it stays on the lockfile.
+ARG FUMADOCS_VERSION=latest
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN if [ "$FUMADOCS_VERSION" != "latest" ]; then \
-      bun add fumadocs-core@$FUMADOCS_VERSION fumadocs-ui@$FUMADOCS_VERSION @fumadocs/local-md@$FUMADOCS_VERSION; \
+      bun add fumadocs-core@$FUMADOCS_VERSION fumadocs-ui@$FUMADOCS_VERSION; \
     else \
       bun install --frozen-lockfile; \
     fi
