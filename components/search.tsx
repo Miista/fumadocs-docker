@@ -10,22 +10,24 @@ import {
   SearchDialogOverlay,
   type SharedProps,
 } from 'fumadocs-ui/components/dialog/search';
-import { useDocsSearch } from 'fumadocs-core/search/client';
-import { staticClient } from 'fumadocs-core/search/client/orama-static';
+import { useStaticSearch } from 'fumadocs-core/search/client';
 import { useI18n } from 'fumadocs-ui/contexts/i18n';
 
-// fumadocs-core >=16.14 forked its static-search engine from @orama/orama
-// to zbsearch (API-compatible fork, incompatible types) — staticClient()
-// with no options uses zbsearch's own default schema/init, replacing the
-// old hand-rolled initOrama/create('@orama/orama') pattern.
+// The site is a static export, so there is no server to answer search
+// queries: the browser downloads the index baked by app/api/search/route.ts
+// and searches it locally. fumadocs-ui's built-in dialog only does fetch
+// search (one request per query), hence this small custom dialog.
+//
+// fumadocs 17 replaced useDocsSearch({ client: staticClient() }) with
+// useStaticSearch(), whose return value is SearchDialog's props as-is
+// (search, onSearchChange, isLoading, data, error); SearchDialogList reads
+// the results from the dialog.
 export default function DefaultSearchDialog(props: SharedProps) {
   const { locale } = useI18n();
-  const { search, setSearch, query } = useDocsSearch({
-    client: staticClient({ locale }),
-  });
+  const search = useStaticSearch({ locale });
 
   return (
-    <SearchDialog search={search} onSearchChange={setSearch} isLoading={query.isLoading} {...props}>
+    <SearchDialog {...search} {...props}>
       <SearchDialogOverlay />
       <SearchDialogContent>
         <SearchDialogHeader>
@@ -33,7 +35,7 @@ export default function DefaultSearchDialog(props: SharedProps) {
           <SearchDialogInput />
           <SearchDialogClose />
         </SearchDialogHeader>
-        <SearchDialogList items={query.data !== 'empty' ? query.data : null} />
+        <SearchDialogList />
       </SearchDialogContent>
     </SearchDialog>
   );
